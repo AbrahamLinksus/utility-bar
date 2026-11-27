@@ -1,0 +1,12 @@
+# Python environment and bytecode (rebuilt by install-startup.ps1)
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime files written on this PC
+tabdeck/tabdeck.log
+tabdeck/cache/
+*.tmp
+
+# Screenshots show what's playing and which tabs are open
+screenshots/

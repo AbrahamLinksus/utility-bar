@@ -1,0 +1,59 @@
+{
+  "port": 8765,
+  "power_enabled": true,
+  "efficiency_mode": true,
+  "dev": {
+    "repos": [],
+    "repo_paths": {}
+  },
+  "apps": [
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "path": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+      "args": [],
+      "icon": "firefox-sketch"
+    },
+    {
+      "id": "orca",
+      "name": "Orca",
+      "path": "%LOCALAPPDATA%\\Programs\\Orca\\Orca.exe",
+      "args": [],
+      "icon": "orca-sketch"
+    },
+    {
+      "id": "claude",
+      "name": "Claude Code",
+      "path": "wt.exe",
+      "args": [
+        "claude"
+      ],
+      "icon": "clawd-sketch",
+      "process": "claude.exe"
+    },
+    {
+      "id": "files",
+      "name": "File Explorer",
+      "path": "explorer.exe",
+      "args": [],
+      "icon": "explorer-sketch",
+      "process": ""
+    }
+  ],
+  "eq": {
+    "enabled": true,
+    "gains": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      10.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "preset": "Custom"
+  }
+}

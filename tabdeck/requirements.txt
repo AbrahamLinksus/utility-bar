@@ -1,0 +1,10 @@
+﻿pycaw
+comtypes
+screen-brightness-control
+psutil
+winrt-runtime
+winrt-Windows.Media.Control
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+winrt-Windows.Storage.Streams
+uiautomation
