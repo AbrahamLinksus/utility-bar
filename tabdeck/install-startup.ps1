@@ -1,17 +1,31 @@
-# Makes TabDeck start by itself when you sign in to Windows, with no console window.
+# Keeps TabDeck running: a "TabDeck" scheduled task starts it at sign-in, checks every
+# 5 minutes that it's still alive, and a supervisor (run.pyw) restarts the server within
+# 5 seconds if it ever stops. Runs on battery, no time limit, never two copies.
+#
 #   Install:    powershell -ExecutionPolicy Bypass -File install-startup.ps1
 #   Uninstall:  powershell -ExecutionPolicy Bypass -File install-startup.ps1 -Remove
 param([switch]$Remove)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'TabDeck.lnk'
+$taskName = 'TabDeck'
+$oldLink = Join-Path ([Environment]::GetFolderPath('Startup')) 'TabDeck.lnk'
+
+function Stop-TabDeck {
+    Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" |
+        Where-Object { $_.CommandLine -like "*$root*run.pyw*" -or $_.CommandLine -like "*$root*server.py*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; "Stopped TabDeck process $($_.ProcessId)." }
+}
+
+# The old Startup-folder shortcut is replaced by the scheduled task.
+if (Test-Path $oldLink) { Remove-Item $oldLink; 'Removed the old Startup-folder shortcut.' }
 
 if ($Remove) {
-    if (Test-Path $link) { Remove-Item $link; 'Removed TabDeck from startup.' } else { 'TabDeck was not set to start with Windows.' }
-    Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
-        Where-Object { $_.CommandLine -like "*$root*server.py*" } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId; "Stopped running TabDeck (PID $($_.ProcessId))." }
+    if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
+        'Removed the TabDeck scheduled task.'
+    }
+    Stop-TabDeck
     return
 }
 
@@ -23,17 +37,21 @@ if (-not (Test-Path $pyw)) {
     & (Join-Path $root '.venv\Scripts\python.exe') -m pip install -q -r (Join-Path $root 'requirements.txt')
 }
 
-$shell = New-Object -ComObject WScript.Shell
-$s = $shell.CreateShortcut($link)
-$s.TargetPath = $pyw
-$s.Arguments = '"' + (Join-Path $root 'server.py') + '"'
-$s.WorkingDirectory = $root
-$s.Description = 'TabDeck server'
-$s.WindowStyle = 7
-$s.Save()
-"TabDeck will now start when you sign in to Windows."
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$action = New-ScheduledTaskAction -Execute $pyw -Argument ('"' + (Join-Path $root 'run.pyw') + '"') -WorkingDirectory $root
+$atLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
+$every5 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+    -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+    -MultipleInstances IgnoreNew
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 
-# Start it now too, unless something is already using the port.
-$busy = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
-if ($busy) { "Port 8765 is already in use, so not starting a second copy now." }
-else { Start-Process -FilePath $pyw -ArgumentList $s.Arguments -WorkingDirectory $root -WindowStyle Hidden; "TabDeck started in the background. Log: $root\tabdeck.log" }
+Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $atLogon, $every5 -Settings $settings `
+    -Principal $principal -Description 'Keeps the TabDeck tablet server running.' -Force | Out-Null
+'Registered the TabDeck scheduled task (starts at sign-in, checks every 5 minutes).'
+
+# Hand over from any copy started some other way, then start under the task.
+Stop-TabDeck
+Start-Sleep -Seconds 1
+Start-ScheduledTask -TaskName $taskName
+"TabDeck started. Log: $root\tabdeck.log"

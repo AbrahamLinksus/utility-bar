@@ -31,6 +31,12 @@ cd tabdeck
 powershell -ExecutionPolicy Bypass -File install-startup.ps1
 ```
 
-This creates the Python environment, installs `requirements.txt`, starts TabDeck in the background in Windows efficiency mode, and adds it to startup. Then open `http://<your-pc-ip>:8765` on the tablet. Remove it with `install-startup.ps1 -Remove`.
+This creates the Python environment, installs `requirements.txt` and registers a **TabDeck** scheduled task that keeps the server running:
+
+- starts at sign-in, and checks every 5 minutes that it's still alive (never a second copy)
+- a small supervisor (`run.pyw`) restarts the server within 5 seconds if it ever stops
+- runs on battery with no time limit, in Windows efficiency mode
+
+Then open `http://<your-pc-ip>:8765` on the tablet. Remove it with `install-startup.ps1 -Remove`.
 
 Apps, sites and settings live in `tabdeck/config.json`. Power keys only act when `"power_enabled": true`.
