@@ -40,6 +40,59 @@
       "process": ""
     }
   ],
+  "more_apps": [
+    {
+      "id": "tlauncher",
+      "name": "TLauncher",
+      "path": "%APPDATA%\\.minecraft\\TLauncher.exe",
+      "args": [],
+      "logo": {"exe": "%APPDATA%\\.minecraft\\TLauncher.exe", "url": "https://tlauncher.org"}
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "path": "C:\\Program Files (x86)\\Steam\\steam.exe",
+      "args": [],
+      "logo": {"exe": "C:\\Program Files (x86)\\Steam\\steam.exe"}
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "path": "ms-settings:",
+      "args": [],
+      "process": "systemsettings.exe",
+      "logo": {"appx": "windows.immersivecontrolpanel"}
+    },
+    {
+      "id": "vscode",
+      "name": "VS Code",
+      "path": "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe",
+      "args": [],
+      "logo": {"exe": "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"}
+    },
+    {
+      "id": "nahimic",
+      "name": "Nahimic",
+      "path": "explorer.exe",
+      "args": ["shell:AppsFolder\\A-Volute.Nahimic_w2gh52qy24etm!App"],
+      "process": "",
+      "logo": {"appx": "A-Volute.Nahimic"}
+    },
+    {
+      "id": "notepad",
+      "name": "Notepad",
+      "path": "notepad.exe",
+      "args": [],
+      "logo": {"appx": "Microsoft.WindowsNotepad"}
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "args": [],
+      "logo": {"exe": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"}
+    }
+  ],
   "eq": {
     "enabled": true,
     "gains": [

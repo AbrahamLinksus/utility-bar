@@ -8,5 +8,5 @@ tabdeck/tabdeck.log
 tabdeck/cache/
 *.tmp
 
-# Screenshots show what's playing and which tabs are open
-screenshots/
+# Working screenshots and test pages (curated ones live in docs/screenshots)
+/screenshots/

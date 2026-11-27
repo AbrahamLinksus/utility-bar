@@ -28,6 +28,39 @@ import dev_github  # noqa: E402
 import eq  # noqa: E402
 import browser_tabs  # noqa: E402
 import site_icons  # noqa: E402
+import app_icons  # noqa: E402
+
+try:  # Windows virtual desktops (count, current, switch, create)
+    from pyvda import VirtualDesktop, get_virtual_desktops
+except ImportError:
+    VirtualDesktop = None
+
+
+def desktops():
+    if VirtualDesktop is None:
+        return None
+    try:
+        return {"count": len(get_virtual_desktops()), "current": VirtualDesktop.current().number}
+    except Exception:
+        return None
+
+
+def desktop_action(a):
+    if VirtualDesktop is None:
+        raise ActionError("Desktop switching needs the pyvda library")
+    if a == "desktop.view":
+        press("LWIN", "TAB")
+        return {"ok": True, "desktops": desktops()}
+    if a == "desktop.new":
+        VirtualDesktop.create().go()
+        return {"ok": True, "message": "New desktop", "desktops": desktops()}
+    d = desktops()
+    target = d["current"] + (1 if a == "desktop.next" else -1)
+    if 1 <= target <= d["count"]:
+        VirtualDesktop(target).go()
+        return {"ok": True, "desktops": desktops()}
+    edge = "last" if a == "desktop.next" else "first"
+    return {"ok": True, "message": f"Already on the {edge} desktop", "desktops": d}
 from media_sessions import MediaSessions  # noqa: E402
 
 MEDIA = MediaSessions()
@@ -155,7 +188,7 @@ def set_brightness(value):
 
 # ---------------------------------------------------------------- keyboard
 
-VK = {"LWIN": 0x5B, "SHIFT": 0x10, "S": 0x53, "D": 0x44, "PRTSC": 0x2C,
+VK = {"LWIN": 0x5B, "SHIFT": 0x10, "S": 0x53, "D": 0x44, "PRTSC": 0x2C, "TAB": 0x09,
       "PLAY": 0xB3, "NEXT": 0xB0, "PREV": 0xB1}
 
 
@@ -170,8 +203,12 @@ def press(*names):
 
 # ---------------------------------------------------------------- apps
 
+def all_apps():
+    return CFG["apps"] + (CFG.get("more_apps") or [])
+
+
 def find_app(app_id):
-    for a in CFG["apps"]:
+    for a in all_apps():
         if a["id"] == app_id:
             return a
     raise ActionError("No button with that id")
@@ -206,7 +243,7 @@ def running_ids():
         n = p.info.get("name")
         if n:
             names.add(n.lower())
-    return [a["id"] for a in CFG["apps"] if process_name(a) and process_name(a) in names]
+    return [a["id"] for a in all_apps() if process_name(a) and process_name(a) in names]
 
 
 # ---------------------------------------------------------------- dev / github
@@ -338,6 +375,7 @@ def state():
             "media": MEDIA.snapshot(),
             "sites_open": sorted(SITE_TABS.open),
             "power_pending": pending_power(),
+            "desktops": desktops(),
             # Changes whenever the page file changes, so open tablets reload themselves.
             "build": str(int((STATIC / "index.html").stat().st_mtime)),
             "power_enabled": bool(CFG.get("power_enabled"))}
@@ -402,6 +440,9 @@ def handle(msg):
         user32.LockWorkStation()
         return {"ok": True, "message": "PC locked"}
     # Shut down / Restart never happen straight away: a 10-second countdown you can undo.
+    if a in ("desktop.next", "desktop.prev", "desktop.new", "desktop.view"):
+        return desktop_action(a)
+
     if a in DELAYED:
         return power_delayed(a)
     if a == "power.cancel":
@@ -554,7 +595,22 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(dev_github.snapshot())
         if path == "/api/config":
             listed = [{**s, "logo": site_icons.get(s["id"])[1] is not None} for s in sites()]
-            return self._json({"apps": CFG["apps"], "sites": listed, "power_enabled": bool(CFG.get("power_enabled"))})
+            more = [{"id": a["id"], "name": a["name"], "logo": app_icons.get(a["id"]) is not None}
+                    for a in CFG.get("more_apps") or []]
+            return self._json({"apps": CFG["apps"], "sites": listed, "more_apps": more,
+                               "power_enabled": bool(CFG.get("power_enabled"))})
+        if path == "/api/app-icon":
+            from urllib.parse import parse_qs, urlparse
+            data = app_icons.get((parse_qs(urlparse(self.path).query).get("id") or [""])[0])
+            if not data:
+                return self._json({"ok": False, "message": "No logo"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=604800")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path == "/api/site-icon":
             from urllib.parse import parse_qs, urlparse
             sid = (parse_qs(urlparse(self.path).query).get("id") or [""])[0]
@@ -634,6 +690,7 @@ def main():
     global SITE_TABS
     SITE_TABS = browser_tabs.OpenTabsWatcher(sites)
     site_icons.warm(sites())
+    app_icons.warm(CFG.get("more_apps") or [])
     httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     httpd.daemon_threads = True
     print("TabDeck is running.", flush=True)

@@ -17,10 +17,14 @@ except ImportError:
 user32 = ctypes.windll.user32
 
 DEFAULT_SITES = [
-    {"id": "netflix", "name": "Netflix", "icon": "film", "match": r"netflix", "url": "https://www.netflix.com"},
-    {"id": "youtube", "name": "YouTube", "icon": "video", "match": r"(^|\s[-–]\s)youtube( music)?$", "url": "https://www.youtube.com"},
+    # Netflix and YouTube only publish small icons on their own sites, so TabDeck ships vector versions.
+    {"id": "netflix", "name": "Netflix", "icon": "film", "match": r"netflix", "url": "https://www.netflix.com",
+     "icon_file": "static/logos/netflix.svg"},
+    {"id": "youtube", "name": "YouTube", "icon": "video", "match": r"(^|\s[-–]\s)youtube( music)?$", "url": "https://www.youtube.com",
+     "icon_file": "static/logos/youtube.svg"},
     {"id": "github", "name": "GitHub", "icon": "git", "match": r"github", "url": "https://github.com", "logo_invert": True},
-    {"id": "linkedin", "name": "LinkedIn", "icon": "briefcase", "match": r"linkedin", "url": "https://www.linkedin.com"},
+    {"id": "linkedin", "name": "LinkedIn", "icon": "briefcase", "match": r"linkedin", "url": "https://www.linkedin.com",
+     "icon_url": "https://static.licdn.com/aero-v1/sc/h/akt4ae504epesldzj74dzred8"},
     {"id": "claude", "name": "Claude", "icon": "chat", "match": r"(^|\s[-–]\s)claude$", "url": "https://claude.ai"},
     {"id": "mail", "name": "Mail", "icon": "mail", "match": r"gmail|inbox|outlook|proton\s?mail|\bmail\b", "url": "https://mail.google.com",
      "icon_url": "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico"},
